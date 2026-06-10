@@ -1,0 +1,60 @@
+version: '3'
+
+output: prefixed
+
+env:
+  POSTGRES_URL: "postgres://user:password@localhost:5432/gator"
+
+tasks:
+  run:
+    cmds:
+      - go run . {{.CLI_ARGS}}
+
+  tidy:
+    cmds:
+      - go mod tidy
+
+  up:
+    cmds:
+      - docker compose up -d {{.CLI_ARGS}}
+    env:
+      COMPOSE_MENU: "false"
+
+  up-clean:
+    cmds:
+      - task: down
+        vars:
+          CLI_ARGS: ""
+      - task: up
+
+  down:
+    cmds:
+      - docker compose down {{.CLI_ARGS}}
+
+  down-volumes:
+    cmds:
+      - docker compose down -v {{.CLI_ARGS}}
+
+  migrate:
+    dir: sql/schema
+    cmds:
+      - goose postgres "$POSTGRES_URL" up
+
+  migrate-down:
+    dir: sql/schema
+    cmds:
+      - goose postgres "$POSTGRES_URL" down
+
+  remigrate:
+    cmds:
+      - task: migrate-down
+      - task: migrate
+  
+  gen:
+    cmds:
+      - sqlc generate
+
+  psql:
+    interactive: true
+    cmds:
+      - psql "$POSTGRES_URL"
